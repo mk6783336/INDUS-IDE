@@ -72,11 +72,30 @@ export default function FileTree({ activeFile, onFileClick }) {
     const [tree, setTree] = useState([]);
     const [contextMenu, setContextMenu] = useState(null);
     const scrollRef = useRef(null);
+    const hasAutoOpened = useRef(false);
 
     const loadTree = async () => {
         try {
             const res = await apiGet(`/files/${projectId}`);
-            if (res.tree) setTree(res.tree);
+            if (res.tree) {
+                setTree(res.tree);
+                if (!hasAutoOpened.current && !activeFile && res.tree.length > 0) {
+                    hasAutoOpened.current = true;
+                    const flatFiles = [];
+                    const extractFiles = (nodes) => {
+                        nodes.forEach(n => {
+                            if (n.type === 'file') flatFiles.push(n);
+                            if (n.children) extractFiles(n.children);
+                        });
+                    };
+                    extractFiles(res.tree);
+
+                    if (flatFiles.length > 0) {
+                        const candidate = flatFiles.find(f => ['index.js', 'main.py', 'index.html', 'package.json'].includes(f.name)) || flatFiles[0];
+                        onFileClick(candidate.path);
+                    }
+                }
+            }
         } catch (err) {
             console.error('Failed to load tree:', err);
         }

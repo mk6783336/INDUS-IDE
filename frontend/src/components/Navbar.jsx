@@ -3,6 +3,7 @@ import { Play, Sparkles, Rocket } from 'lucide-react';
 export default function Navbar({
     projectName,
     language,
+    activeFile,
     onRun,
     isRunning,
     onDeploy,
@@ -32,12 +33,23 @@ export default function Navbar({
                 </div>
             </div>
 
-            {/* CENTER: Context/Breadcrumbs (Placeholder for now) */}
+            {/* CENTER: Context/Breadcrumbs */}
             <div className="hidden md:flex flex-1 justify-center">
                 <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-muted)]">
-                    <span>src</span>
-                    <span>/</span>
-                    <span className="text-[var(--color-text-secondary)]">index.js</span>
+                    {activeFile ? (
+                        <>
+                            {activeFile.split('/').map((part, i, arr) => (
+                                <span key={i} className="flex items-center gap-2">
+                                    <span className={i === arr.length - 1 ? "text-[var(--color-text-secondary)]" : ""}>
+                                        {part}
+                                    </span>
+                                    {i < arr.length - 1 && <span>/</span>}
+                                </span>
+                            ))}
+                        </>
+                    ) : (
+                        <span>No file open</span>
+                    )}
                 </div>
             </div>
 
@@ -65,8 +77,8 @@ export default function Navbar({
                 <button
                     onClick={onRun}
                     className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold rounded hover:brightness-110 transition-all ml-2 ${isRunning
-                            ? 'bg-[var(--color-error)] text-white shadow-[0_0_15px_rgba(255,51,102,0.3)]'
-                            : 'bg-[var(--color-success)] text-black shadow-[0_0_15px_rgba(0,255,136,0.3)]'
+                        ? 'bg-[var(--color-error)] text-white shadow-[0_0_15px_rgba(255,51,102,0.3)]'
+                        : 'bg-[var(--color-success)] text-black shadow-[0_0_15px_rgba(0,255,136,0.3)]'
                         }`}
                 >
                     {isRunning ? <Square className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-black" />}

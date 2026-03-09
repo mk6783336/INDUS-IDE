@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Group as PanelGroup, Panel, Separator as PanelResizeHandle } from 'react-resizable-panels';
 import {
     Files, Search, GitBranch, Monitor,
-    FilePlus, FolderPlus, RefreshCw
+    FilePlus, FolderPlus, RefreshCw, X
 } from 'lucide-react';
 
 import Navbar from '../components/Navbar';
@@ -22,6 +22,7 @@ import { useSocket } from '../hooks/useSocket';
 
 export default function IDE() {
     const { projectId } = useParams();
+    const friendlyName = projectId ? projectId.split('-').slice(1).join('-') : 'untitled';
     const navigate = useNavigate();
     const [showAI, setShowAI] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
@@ -200,8 +201,9 @@ Do not ask questions. Just fix it.`;
         <div className="h-screen flex flex-col bg-[var(--color-bg)] overflow-hidden">
             {/* NAVBAR */}
             <Navbar
-                projectName={projectId || 'untitled'}
+                projectName={friendlyName}
                 language={activeFileData?.language || 'JavaScript'}
+                activeFile={editor.activeFile}
                 onRun={handleRun}
                 isRunning={isRunning}
                 onDeploy={handleDeploy}
