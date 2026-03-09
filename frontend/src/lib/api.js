@@ -1,14 +1,16 @@
-const BACKEND = import.meta.env.VITE_BACKEND_URL || 'http://localhost:4000';
+const BACKEND = import.meta.env.VITE_BACKEND_URL || 'https://mk6783336-indus.hf.space';
 
 export async function apiGet(path) {
-    const res = await fetch(`${BACKEND}${path}`, {
+    const defaultPrefix = path.startsWith('/api') ? '' : '/api';
+    const res = await fetch(`${BACKEND}${defaultPrefix}${path}`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
     });
     return res.json();
 }
 
 export async function apiPost(path, body) {
-    const res = await fetch(`${BACKEND}${path}`, {
+    const defaultPrefix = path.startsWith('/api') ? '' : '/api';
+    const res = await fetch(`${BACKEND}${defaultPrefix}${path}`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -28,12 +30,14 @@ export async function apiDelete(path, body) {
         options.headers['Content-Type'] = 'application/json';
         options.body = JSON.stringify(body);
     }
-    const res = await fetch(`${BACKEND}${path}`, options);
+    const defaultPrefix = path.startsWith('/api') ? '' : '/api';
+    const res = await fetch(`${BACKEND}${defaultPrefix}${path}`, options);
     return res.json();
 }
 
 export async function apiPut(path, body) {
-    const res = await fetch(`${BACKEND}${path}`, {
+    const defaultPrefix = path.startsWith('/api') ? '' : '/api';
+    const res = await fetch(`${BACKEND}${defaultPrefix}${path}`, {
         method: 'PUT',
         headers: {
             'Content-Type': 'application/json',
