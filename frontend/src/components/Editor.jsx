@@ -25,7 +25,7 @@ function getLanguage(filename) {
 
 export default function Editor({ activeFile, files, onContentChange, onCursorChange }) {
     const editorRef = useRef(null);
-    const saveTimerRef = useRef(null);
+    const saveTimerRef = useRef({});
 
     const file = activeFile ? files[activeFile] : null;
 
