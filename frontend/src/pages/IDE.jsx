@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Group as PanelGroup, Panel, Separator as PanelResizeHandle } from 'react-resizable-panels';
 import {
-    Files, Search, GitBranch, Monitor
+    Files, Search, GitBranch, Monitor,
+    FilePlus, FolderPlus, RefreshCw
 } from 'lucide-react';
 
 import Navbar from '../components/Navbar';
@@ -148,6 +149,29 @@ export default function IDE() {
         }
     };
 
+    const handleAutoFix = (terminalOutput) => {
+        setShowAI(true);
+        const language = activeFileData?.language || '';
+        const currentFile = editor.activeFile || 'None';
+        const content = activeFileData?.content || '';
+
+        const debugPrompt = `DEBUG MODE: Fix this error automatically.
+
+Terminal output (last 50 lines):
+${terminalOutput}
+
+Current file (${currentFile}):
+\`\`\`${language}
+${content}
+\`\`\`
+
+Find the bug. Fix the file. Run the project again.
+Do not ask questions. Just fix it.`;
+
+        // Pass true for isAgentMode so it can auto-execute
+        ai.sendMessage(debugPrompt, '', language, currentFile, true, null, null);
+    };
+
     if (isMobile) {
         return (
             <div className="h-screen flex items-center justify-center bg-[var(--color-bg)] p-8 text-center">
@@ -235,11 +259,7 @@ export default function IDE() {
                                         <FileTree
                                             files={editor.files}
                                             activeFile={editor.activeFile}
-                                            onSelect={editor.setActiveFile}
-                                            onRename={editor.renameFile}
-                                            onDelete={editor.deleteFile}
-                                            onCreate={editor.createFile}
-                                            onMkdir={editor.createFolder}
+                                            onFileClick={editor.openFile}
                                         />
                                     </div>
                                 </Panel>
@@ -287,7 +307,11 @@ export default function IDE() {
                                             </div>
                                         </div>
                                         <div className="flex-1 p-2">
-                                            <Terminal projectId={projectId} />
+                                            <Terminal
+                                                socket={socket}
+                                                connected={connected}
+                                                onAutoFix={handleAutoFix}
+                                            />
                                         </div>
                                     </Panel>
                                 )}
@@ -315,6 +339,9 @@ export default function IDE() {
                                 <PanelResizeHandle className="w-[1px] bg-[var(--color-border)] hover:bg-[var(--color-accent)] transition-colors cursor-col-resize" />
                                 <Panel defaultSize={28} minSize={22} maxSize={40}>
                                     <AIPanel
+                                        projectId={projectId}
+                                        editor={editor}
+                                        socket={socket}
                                         messages={ai.messages}
                                         isStreaming={ai.isStreaming}
                                         selectedModel={ai.selectedModel}
@@ -324,6 +351,8 @@ export default function IDE() {
                                         onClear={ai.clearMessages}
                                         onClose={() => setShowAI(false)}
                                         activeFileContent={activeFileData?.content || ''}
+                                        activeFilePath={editor.activeFile || 'None'}
+                                        activeLanguage={activeFileData?.language || ''}
                                     />
                                 </Panel>
                             </>
