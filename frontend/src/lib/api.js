@@ -61,20 +61,30 @@ export function streamAI(body, onChunk, onDone) {
         signal: controller.signal,
     }).then(async (res) => {
         const reader = res.body.getReader();
-        const decoder = new TextDecoder();
+        const decoder = new TextDecoder('utf-8');
+        let backbuffer = '';
 
         while (true) {
             const { done, value } = await reader.read();
             if (done) break;
-            const chunk = decoder.decode(value);
-            const lines = chunk.split('\n').filter(l => l.startsWith('data: '));
+
+            backbuffer += decoder.decode(value, { stream: true });
+            const lines = backbuffer.split('\n');
+            backbuffer = lines.pop(); // keep incomplete line
+
             for (const line of lines) {
-                const data = line.slice(6);
+                const trimmed = line.trim();
+                if (!trimmed.startsWith('data: ')) continue;
+
+                const data = trimmed.slice(6);
                 if (data === '[DONE]') { onDone?.(); return; }
+
                 try {
                     const parsed = JSON.parse(data);
                     if (parsed.text) onChunk(parsed.text);
-                } catch { }
+                } catch {
+                    // Wait for more chunks to parse gracefully
+                }
             }
         }
         onDone?.();
