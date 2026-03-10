@@ -91,7 +91,7 @@ export default function FileTree({ activeFile, onFileClick }) {
                     extractFiles(res.tree);
 
                     if (flatFiles.length > 0) {
-                        const candidate = flatFiles.find(f => ['index.js', 'main.py', 'index.html', 'package.json'].includes(f.name)) || flatFiles[0];
+                        const candidate = flatFiles.find(f => ['index.jsx', 'index.js', 'main.py', 'index.html', 'App.jsx', 'package.json'].includes(f.name)) || flatFiles[0];
                         onFileClick(candidate.path);
                     }
                 }
