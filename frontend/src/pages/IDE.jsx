@@ -354,6 +354,7 @@ Do not ask questions. Just fix it.`;
                             onStop={ai.stopStreaming}
                             onClear={ai.clearMessages}
                             onClose={() => setShowAI(false)}
+                            onRunProject={handleRun}
                             activeFileContent={activeFileData?.content || ''}
                             activeFilePath={editor.activeFile || 'None'}
                             activeLanguage={activeFileData?.language || ''}

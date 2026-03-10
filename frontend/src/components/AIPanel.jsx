@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
-import { X, Send, Trash2, ChevronDown, Lock, Sparkles, Square } from 'lucide-react';
+import { X, Send, Trash2, ChevronDown, Lock, Sparkles, Square, Bot, Check, Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { apiPut } from '../lib/api';
 
 const FREE_MODELS = [
     { id: 'qwen', label: 'Qwen Coder', emoji: '⚡', desc: 'Fast', ollamaId: 'qwen2.5-coder:7b' },
@@ -19,7 +20,29 @@ const PRO_MODELS = [
     { id: 'gpt4o', label: 'GPT-4o', emoji: '🔥' },
 ];
 
+const AgentActionCard = ({ type, content }) => {
+    return (
+            <div className={`mt-2 flex items-center gap-3 bg-[#0D0D0D] border border-[#1A1A1A] rounded-lg p-3 ${type === 'file' ? 'border-l-[3px] border-l-[#00C2FF]' : type === 'run' ? 'border-l-[3px] border-l-[#00FF88]' : 'border-l-[3px] border-l-[#FFB000]'}`}>
+                <div className="text-xl shrink-0">{type === 'file' ? '📝' : type === 'run' ? '🚀' : '⚙️'}</div>
+                <div className="flex-1 min-w-0">
+                    <div className="text-[10px] text-[var(--color-text-muted)] uppercase tracking-wider mb-0.5">
+                        {type === 'file' ? 'Writing file' : type === 'run' ? 'Previewing App' : 'Running'}
+                    </div>
+                    <code className="text-xs text-[var(--color-text)] truncate block bg-transparent p-0">
+                        {type === 'file' ? content : type === 'run' ? 'Starting Server...' : `$ ${content}`}
+                    </code>
+                </div>
+            <div className="text-[var(--color-success)] shrink-0">
+                <Check className="w-4 h-4" />
+            </div>
+        </div>
+    );
+};
+
 export default function AIPanel({
+    projectId,
+    editor,
+    socket,
     messages,
     isStreaming,
     selectedModel,
@@ -28,21 +51,66 @@ export default function AIPanel({
     onStop,
     onClear,
     onClose,
+    onRunProject,
     activeFileContent = '',
+    activeFilePath = 'None',
+    activeLanguage = ''
 }) {
     const [input, setInput] = useState('');
     const [showModels, setShowModels] = useState(false);
     const [useContext, setUseContext] = useState(true);
+    const [isAgentMode, setIsAgentMode] = useState(false);
     const [showProToast, setShowProToast] = useState(false);
+    const [agentActionsCount, setAgentActionsCount] = useState(0);
     const chatEndRef = useRef(null);
 
     useEffect(() => {
         chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
 
+    const handleFileAction = async (filePath, fileContent) => {
+        setAgentActionsCount(prev => prev + 1);
+        try {
+            await apiPut(`/files/${projectId}/write`, {
+                path: filePath,
+                content: fileContent
+            });
+            if (editor?.files[filePath]) {
+                editor.updateFileContent(filePath, fileContent);
+            } else if (editor) {
+                editor.addFile(filePath, 'plaintext', fileContent);
+            }
+        } catch (err) {
+            console.error('Agent file write failed', err);
+        }
+    };
+
+    const handleBashAction = (command) => {
+        setAgentActionsCount(prev => prev + 1);
+        if (socket && socket.connected) {
+            socket.emit('input', command + '\r');
+        }
+    };
+
+    const handleRunAction = () => {
+        setAgentActionsCount(prev => prev + 1);
+        if (onRunProject) {
+            onRunProject();
+        }
+    };
+
     const handleSend = () => {
         if (!input.trim() || isStreaming) return;
-        onSend(input.trim(), useContext ? activeFileContent : '', '');
+        onSend(
+            input.trim(),
+            useContext ? activeFileContent : '',
+            activeLanguage,
+            activeFilePath,
+            isAgentMode,
+            handleFileAction,
+            handleBashAction,
+            handleRunAction
+        );
         setInput('');
     };
 
@@ -56,26 +124,39 @@ export default function AIPanel({
     return (
         <div className="h-full flex flex-col bg-[var(--color-surface)] border-l border-[var(--color-border)] animate-slide-right">
             {/* Header */}
-            <div className="flex items-center justify-between px-4 h-10 border-b border-[var(--color-border)] shrink-0">
-                <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[var(--color-accent)]" />
-                    <span className="text-sm font-semibold">AI Assistant</span>
+            <div className="flex flex-col border-b border-[var(--color-border)] shrink-0">
+                <div className="flex items-center justify-between px-4 h-10">
+                    <div className="flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-[var(--color-accent)]" />
+                        <span className="text-sm font-semibold">AI Assistant</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                        <button
+                            onClick={onClear}
+                            className="p-1 rounded hover:bg-[var(--color-surface-3)] transition-colors"
+                            title="Clear chat"
+                        >
+                            <Trash2 className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
+                        </button>
+                        <button
+                            onClick={onClose}
+                            className="p-1 rounded hover:bg-[var(--color-surface-3)] transition-colors"
+                        >
+                            <X className="w-4 h-4 text-[var(--color-text-muted)]" />
+                        </button>
+                    </div>
                 </div>
-                <div className="flex items-center gap-1">
-                    <button
-                        onClick={onClear}
-                        className="p-1 rounded hover:bg-[var(--color-surface-3)] transition-colors"
-                        title="Clear chat"
-                    >
-                        <Trash2 className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
-                    </button>
-                    <button
-                        onClick={onClose}
-                        className="p-1 rounded hover:bg-[var(--color-surface-3)] transition-colors"
-                    >
-                        <X className="w-4 h-4 text-[var(--color-text-muted)]" />
-                    </button>
-                </div>
+
+                {/* Agent Status Bar */}
+                {isAgentMode && (
+                    <div className="bg-[#0A0A0A] border-t border-[var(--color-border)] px-4 py-1.5 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 rounded-full bg-[var(--color-accent)] animate-pulse" />
+                            <span className="text-[10px] uppercase font-bold text-[var(--color-accent)] tracking-wider">Indus Agent Active</span>
+                        </div>
+                        <span className="text-[10px] text-[var(--color-text-muted)]">{agentActionsCount} actions</span>
+                    </div>
+                )}
             </div>
 
             {/* Model selector */}
@@ -172,6 +253,10 @@ export default function AIPanel({
                                             components={{
                                                 code({ node, inline, className, children, ...props }) {
                                                     const match = /language-(\w+)/.exec(className || '');
+                                                    if (!inline && match && (match[1] === 'agentfile' || match[1] === 'agentbash' || match[1] === 'agentrun')) {
+                                                        const type = match[1] === 'agentfile' ? 'file' : match[1] === 'agentrun' ? 'run' : 'bash';
+                                                        return <AgentActionCard type={type} content={String(children).replace(/\n$/, '')} />;
+                                                    }
                                                     return !inline && match ? (
                                                         <SyntaxHighlighter
                                                             {...props}
@@ -205,16 +290,43 @@ export default function AIPanel({
 
             {/* Input area */}
             <div className="p-3 border-t border-[var(--color-border)] shrink-0">
-                {/* Context toggle */}
-                <label className="flex items-center gap-2 mb-2 cursor-pointer">
-                    <input
-                        type="checkbox"
-                        checked={useContext}
-                        onChange={(e) => setUseContext(e.target.checked)}
-                        className="w-3 h-3 rounded accent-[var(--color-accent)]"
-                    />
-                    <span className="text-[11px] text-[var(--color-text-muted)]">Use current file as context</span>
-                </label>
+
+                {/* Toggles */}
+                <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                        <button
+                            onClick={() => setIsAgentMode(false)}
+                            className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-semibold transition-colors ${!isAgentMode ? 'bg-[var(--color-surface-3)] text-white' : 'text-[var(--color-text-muted)] hover:text-white'}`}
+                        >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            Chat
+                        </button>
+                        <button
+                            onClick={() => setIsAgentMode(true)}
+                            className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-semibold transition-colors ${isAgentMode ? 'bg-[var(--color-accent)]/20 text-[var(--color-accent)]' : 'text-[var(--color-text-muted)] hover:text-white'}`}
+                        >
+                            <Bot className="w-3.5 h-3.5" />
+                            Agent
+                        </button>
+                    </div>
+
+                    <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={useContext}
+                            onChange={(e) => setUseContext(e.target.checked)}
+                            className="w-3 h-3 rounded accent-[var(--color-accent)]"
+                        />
+                        <span className="text-[11px] text-[var(--color-text-muted)]">Use active file</span>
+                    </label>
+                </div>
+
+                {isAgentMode && (
+                    <div className="mb-3 p-2 bg-[#1A1A1A] border border-[#333] rounded flex items-start gap-2 text-[10px] text-white/70">
+                        <span className="text-yellow-500 mt-0.5">⚠️</span>
+                        <span>Agent Mode will automatically write files and execute commands in your terminal.</span>
+                    </div>
+                )}
 
                 <div className="flex items-end gap-2">
                     <textarea
