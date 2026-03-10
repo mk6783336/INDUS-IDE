@@ -244,11 +244,11 @@ Do not ask questions. Just fix it.`;
 
                 {/* Main content area */}
                 <div className="flex-1 overflow-hidden">
-                    <PanelGroup direction="horizontal">
+                    <PanelGroup direction="horizontal" autoSaveId="indus-ide-layout">
                         {/* LEFT PANEL: FILE TREE */}
                         {showSidebar && (
                             <>
-                                <Panel defaultSize={20} minSize={15} maxSize={30} className="bg-[#050505] border-r border-white/5 flex flex-col">
+                                <Panel id="sidebar" order={1} defaultSize={20} minSize={15} maxSize={30} collapsible className="bg-[#050505] border-r border-white/5 flex flex-col">
                                     <div className="h-10 px-4 flex items-center justify-between border-b border-white/5 shrink-0 bg-[#0A0A0A]">
                                         <span className="text-xs font-bold text-white/50 tracking-wider">PROJECT</span>
                                         <div className="flex gap-2">
@@ -270,7 +270,7 @@ Do not ask questions. Just fix it.`;
                         )}
 
                         {/* EDITOR + TERMINAL */}
-                        <Panel defaultSize={showPreview || showAI ? 50 : 84}>
+                        <Panel id="editor-group" order={2} defaultSize={showPreview || showAI ? 50 : 84} minSize={30}>
                             <PanelGroup direction="vertical">
                                 {/* EDITOR */}
                                 <Panel defaultSize={65} minSize={30}>
@@ -321,10 +321,11 @@ Do not ask questions. Just fix it.`;
                         </Panel>
 
                         {/* PREVIEW PANEL */}
+                        {/* PREVIEW PANEL */}
                         {showPreview && (
                             <>
                                 <PanelResizeHandle className="w-[1px] bg-[var(--color-border)] hover:bg-[var(--color-accent)] transition-colors cursor-col-resize" />
-                                <Panel defaultSize={34} minSize={20}>
+                                <Panel id="preview-panel" order={3} defaultSize={34} minSize={20} collapsible>
                                     <Preview
                                         url={previewUrl}
                                         onRefresh={() => {
@@ -336,10 +337,11 @@ Do not ask questions. Just fix it.`;
                         )}
 
                         {/* AI PANEL */}
+                        {/* AI PANEL */}
                         {showAI && (
                             <>
                                 <PanelResizeHandle className="w-[1px] bg-[var(--color-border)] hover:bg-[var(--color-accent)] transition-colors cursor-col-resize" />
-                                <Panel defaultSize={28} minSize={22} maxSize={40}>
+                                <Panel id="ai-panel" order={4} defaultSize={28} minSize={22} maxSize={40} collapsible>
                                     <AIPanel
                                         projectId={projectId}
                                         editor={editor}
