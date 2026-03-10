@@ -243,8 +243,9 @@ Do not ask questions. Just fix it.`;
                 </div>
 
                 {/* Main content area */}
-                <div className="flex-1 overflow-hidden">
-                    <PanelGroup direction="horizontal" autoSaveId="indus-ide-layout">
+                <div className="flex-1 flex overflow-hidden">
+                    <div className="flex-1 min-w-0">
+                        <PanelGroup direction="horizontal">
                         {/* LEFT PANEL: FILE TREE */}
                         {showSidebar && (
                             <>
@@ -270,7 +271,7 @@ Do not ask questions. Just fix it.`;
                         )}
 
                         {/* EDITOR + TERMINAL */}
-                        <Panel id="editor-group" order={2} defaultSize={showPreview || showAI ? 50 : 84} minSize={30}>
+                        <Panel id="editor-group" order={2} minSize={30}>
                             <PanelGroup direction="vertical">
                                 {/* EDITOR */}
                                 <Panel defaultSize={65} minSize={30}>
@@ -321,7 +322,6 @@ Do not ask questions. Just fix it.`;
                         </Panel>
 
                         {/* PREVIEW PANEL */}
-                        {/* PREVIEW PANEL */}
                         {showPreview && (
                             <>
                                 <PanelResizeHandle className="w-[1px] bg-[var(--color-border)] hover:bg-[var(--color-accent)] transition-colors cursor-col-resize" />
@@ -336,36 +336,34 @@ Do not ask questions. Just fix it.`;
                             </>
                         )}
 
-                        {/* AI PANEL */}
-                        {/* AI PANEL */}
-                        {showAI && (
-                            <>
-                                <PanelResizeHandle className="w-[1px] bg-[var(--color-border)] hover:bg-[var(--color-accent)] transition-colors cursor-col-resize" />
-                                <Panel id="ai-panel" order={4} defaultSize={28} minSize={22} maxSize={40} collapsible>
-                                    <AIPanel
-                                        projectId={projectId}
-                                        editor={editor}
-                                        socket={socket}
-                                        messages={ai.messages}
-                                        isStreaming={ai.isStreaming}
-                                        selectedModel={ai.selectedModel}
-                                        onSelectModel={ai.setSelectedModel}
-                                        onSend={ai.sendMessage}
-                                        onStop={ai.stopStreaming}
-                                        onClear={ai.clearMessages}
-                                        onClose={() => setShowAI(false)}
-                                        activeFileContent={activeFileData?.content || ''}
-                                        activeFilePath={editor.activeFile || 'None'}
-                                        activeLanguage={activeFileData?.language || ''}
-                                    />
-                                </Panel>
-                            </>
-                        )}
                     </PanelGroup>
                 </div>
-            </div>
 
-            {/* STATUS BAR */}
+                {/* AI PANEL (FIXED WIDTH DRAWER) */}
+                {showAI && (
+                    <div className="w-[380px] shrink-0 border-l border-[var(--color-border)] flex flex-col bg-[var(--color-surface)] z-10">
+                        <AIPanel
+                            projectId={projectId}
+                            editor={editor}
+                            socket={socket}
+                            messages={ai.messages}
+                            isStreaming={ai.isStreaming}
+                            selectedModel={ai.selectedModel}
+                            onSelectModel={ai.setSelectedModel}
+                            onSend={ai.sendMessage}
+                            onStop={ai.stopStreaming}
+                            onClear={ai.clearMessages}
+                            onClose={() => setShowAI(false)}
+                            activeFileContent={activeFileData?.content || ''}
+                            activeFilePath={editor.activeFile || 'None'}
+                            activeLanguage={activeFileData?.language || ''}
+                        />
+                    </div>
+                )}
+            </div>
+        </div>
+
+        {/* STATUS BAR */}
             <div className="h-[22px] flex items-center justify-between px-3 bg-[var(--color-status-bar)] text-[11px] text-white/80 shrink-0 select-none">
                 <div className="flex items-center gap-3">
                     <div className="flex items-center gap-1">
